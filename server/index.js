@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const crypto = require('crypto');
 const { TOPPINGS, MENU_ITEMS, loadStore, saveStore } = require('./data');
 
 const app = express();
@@ -20,6 +21,26 @@ app.use(cors());
 app.use(express.json());
 
 let store = loadStore();
+
+// Staff Authentication (PINs configurable via env vars)
+const STAFF_PINS = {
+  reception: process.env.RECEPTION_PIN || '1111',
+  kitchen: process.env.KITCHEN_PIN || '2222'
+};
+const activeSessions = new Map(); // token -> { role, createdAt }
+
+function requireStaff(allowedRoles) {
+  return (req, res, next) => {
+    const authHeader = req.headers.authorization || '';
+    const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    const session = activeSessions.get(token);
+    if (!session || !allowedRoles.includes(session.role)) {
+      return res.status(401).json({ error: 'Staff authentication required' });
+    }
+    req.staffRole = session.role;
+    next();
+  };
+}
 
 function getLocalNetworkIp() {
   const interfaces = os.networkInterfaces();
@@ -53,6 +74,38 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true, time: new Date().toISOString() });
 });
 
+// Staff Auth Routes
+app.post('/api/auth/login', (req, res) => {
+  const { role, pin } = req.body;
+  const normalizedRole = role === 'kitchen' ? 'kitchen' : 'reception';
+  const expectedPin = STAFF_PINS[normalizedRole];
+
+  if (!pin || String(pin).trim() !== expectedPin) {
+    return res.status(401).json({ error: 'Invalid Staff PIN' });
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  activeSessions.set(token, { role: normalizedRole, createdAt: Date.now() });
+  res.json({ token, role: normalizedRole });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  const session = activeSessions.get(token);
+  if (!session) {
+    return res.status(401).json({ authenticated: false });
+  }
+  res.json({ authenticated: true, role: session.role });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  if (token) activeSessions.delete(token);
+  res.json({ ok: true });
+});
+
 app.get('/api/menu', (_req, res) => {
   res.json({
     restaurantName: store.restaurantName,
@@ -70,7 +123,7 @@ app.get('/api/tables', (_req, res) => {
   });
 });
 
-app.post('/api/tables', (req, res) => {
+app.post('/api/tables', requireStaff(['reception']), (req, res) => {
   const { number, label, seats } = req.body;
   const tableNum = Number(number);
   if (!tableNum || tableNum < 1) {
@@ -93,7 +146,7 @@ app.post('/api/tables', (req, res) => {
   res.status(201).json(newTable);
 });
 
-app.delete('/api/tables/:number', (req, res) => {
+app.delete('/api/tables/:number', requireStaff(['reception']), (req, res) => {
   const tableNum = Number(req.params.number);
   store.tables = store.tables.filter((t) => t.number !== tableNum);
   saveStore(store);
@@ -178,7 +231,7 @@ app.post('/api/orders', (req, res) => {
   res.status(201).json(order);
 });
 
-app.patch('/api/orders/:id/status', (req, res) => {
+app.patch('/api/orders/:id/status', requireStaff(['reception', 'kitchen']), (req, res) => {
   const { id } = req.params;
   const { status } = req.body;
   const allowed = ['pending', 'approved', 'baking', 'delivered', 'rejected'];

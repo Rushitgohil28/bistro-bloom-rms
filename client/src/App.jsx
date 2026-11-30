@@ -1,10 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { io } from 'socket.io-client';
-import { BellRing, ChefHat, QrCode, UtensilsCrossed } from 'lucide-react';
+import {
+  BellRing,
+  ChefHat,
+  Lock,
+  LogOut,
+  QrCode,
+  UtensilsCrossed
+} from 'lucide-react';
 import CustomerView from './components/CustomerView';
 import ReceptionView from './components/ReceptionView';
 import KitchenView from './components/KitchenView';
 import TableQRManager from './components/TableQRManager';
+import StaffLoginModal from './components/StaffLoginModal';
 import { playKitchenBell, playReceptionAlarm } from './utils/sound';
 
 function getInitialRoute() {
@@ -23,6 +31,11 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(initial.tab);
   const [tableNumber, setTableNumber] = useState(initial.table);
 
+  // Staff Authentication state
+  const [staffToken, setStaffToken] = useState(() => localStorage.getItem('bb_staff_token') || '');
+  const [staffRole, setStaffRole] = useState(() => localStorage.getItem('bb_staff_role') || '');
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+
   const [restaurantName, setRestaurantName] = useState('Bistro Bloom');
   const [tagline, setTagline] = useState('Wood-Fired Kitchen & Artisan Bar');
   const [menu, setMenu] = useState([]);
@@ -34,7 +47,40 @@ export default function App() {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  // Initial fetch
+  const navigateTab = (tab) => {
+    setActiveTab(tab);
+    const nextUrl =
+      tab === 'customer'
+        ? `/?table=${tableNumber}`
+        : tab === 'reception'
+          ? '/reception'
+          : tab === 'kitchen'
+            ? '/kitchen'
+            : '/tables';
+    window.history.pushState({}, '', nextUrl);
+  };
+
+  // Verify existing staff token on startup
+  useEffect(() => {
+    if (!staffToken) return;
+    fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${staffToken}` }
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.authenticated) {
+          localStorage.removeItem('bb_staff_token');
+          localStorage.removeItem('bb_staff_role');
+          setStaffToken('');
+          setStaffRole('');
+        } else {
+          setStaffRole(data.role);
+        }
+      })
+      .catch(() => {});
+  }, [staffToken]);
+
+  // Initial data fetch
   useEffect(() => {
     async function loadAll() {
       try {
@@ -64,8 +110,8 @@ export default function App() {
   // Real-time Socket.IO
   useEffect(() => {
     const socket = io();
-    socket.emit('join:role', 'reception');
-    socket.emit('join:role', 'kitchen');
+    if (staffRole === 'reception') socket.emit('join:role', 'reception');
+    if (staffRole === 'kitchen' || staffRole === 'reception') socket.emit('join:role', 'kitchen');
     socket.emit('join:table', tableNumber);
 
     socket.on('order:new', (order) => {
@@ -73,7 +119,7 @@ export default function App() {
         if (prev.some((o) => o.id === order.id)) return prev;
         return [order, ...prev];
       });
-      if (soundEnabled) {
+      if (staffRole === 'reception' && soundEnabled) {
         playReceptionAlarm();
       }
     });
@@ -84,7 +130,7 @@ export default function App() {
         if (!exists) return [updated, ...prev];
         return prev.map((o) => (o.id === updated.id ? updated : o));
       });
-      if (updated.status === 'approved' && soundEnabled) {
+      if (updated.status === 'approved' && staffRole && soundEnabled) {
         playKitchenBell();
       }
     });
@@ -107,7 +153,42 @@ export default function App() {
     return () => {
       socket.disconnect();
     };
-  }, [tableNumber, soundEnabled]);
+  }, [tableNumber, soundEnabled, staffRole]);
+
+  const handleAuthSuccess = (token, role) => {
+    localStorage.setItem('bb_staff_token', token);
+    localStorage.setItem('bb_staff_role', role);
+    setStaffToken(token);
+    setStaffRole(role);
+    setLoginModalOpen(false);
+    if (activeTab === 'customer') {
+      navigateTab(role === 'kitchen' ? 'kitchen' : 'reception');
+    } else if (role === 'kitchen' && activeTab !== 'kitchen') {
+      navigateTab('kitchen');
+    }
+  };
+
+  const handleLogout = async () => {
+    if (staffToken) {
+      await fetch('/api/auth/logout', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${staffToken}` }
+      }).catch(() => {});
+    }
+    localStorage.removeItem('bb_staff_token');
+    localStorage.removeItem('bb_staff_role');
+    setStaffToken('');
+    setStaffRole('');
+    navigateTab('customer');
+  };
+
+  const handleUnauthorized = () => {
+    localStorage.removeItem('bb_staff_token');
+    localStorage.removeItem('bb_staff_role');
+    setStaffToken('');
+    setStaffRole('');
+    setLoginModalOpen(true);
+  };
 
   const handlePlaceOrder = async (payload) => {
     const res = await fetch('/api/orders', {
@@ -124,9 +205,16 @@ export default function App() {
   const handleUpdateStatus = async (orderId, status) => {
     const res = await fetch(`/api/orders/${orderId}/status`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${staffToken}`
+      },
       body: JSON.stringify({ status })
     });
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (res.ok) {
       const updated = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === updated.id ? updated : o)));
@@ -154,9 +242,16 @@ export default function App() {
   const handleAddTable = async (payload) => {
     const res = await fetch('/api/tables', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${staffToken}`
+      },
       body: JSON.stringify(payload)
     });
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (res.ok) {
       const created = await res.json();
       setTables((prev) => [...prev, created].sort((a, b) => a.number - b.number));
@@ -164,7 +259,14 @@ export default function App() {
   };
 
   const handleDeleteTable = async (num) => {
-    const res = await fetch(`/api/tables/${num}`, { method: 'DELETE' });
+    const res = await fetch(`/api/tables/${num}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${staffToken}` }
+    });
+    if (res.status === 401) {
+      handleUnauthorized();
+      return;
+    }
     if (res.ok) {
       setTables((prev) => prev.filter((t) => t.number !== num));
     }
@@ -173,6 +275,12 @@ export default function App() {
   const pendingCount = orders.filter((o) => o.status === 'pending').length;
   const kitchenCount = orders.filter((o) => ['approved', 'baking'].includes(o.status)).length;
   const tableOrders = orders.filter((o) => o.tableNumber === tableNumber);
+
+  const isStaff = Boolean(staffToken && staffRole);
+  const canAccessTab =
+    activeTab === 'customer' ||
+    (isStaff &&
+      (staffRole === 'reception' || (staffRole === 'kitchen' && activeTab === 'kitchen')));
 
   if (loading) {
     return (
@@ -190,9 +298,9 @@ export default function App() {
       {/* Top Navigation */}
       <header className="sticky top-0 z-40 border-b border-orange-100 bg-white/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-2.5 sm:px-6 md:flex-row md:items-center md:justify-between md:py-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <div
-              onClick={() => setActiveTab('customer')}
+              onClick={() => navigateTab('customer')}
               className="flex cursor-pointer items-center gap-2.5"
             >
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E85D2A] text-white shadow-sm">
@@ -202,118 +310,167 @@ export default function App() {
                 <div className="font-display text-lg font-bold leading-none text-[#1F1A17]">
                   {restaurantName}
                 </div>
-                <div className="text-[11px] font-semibold text-[#8C7B6E]">Smart Table RMS</div>
+                <div className="text-[11px] font-semibold text-[#8C7B6E]">
+                  {isStaff ? `${staffRole.toUpperCase()} PORTAL` : 'Smart Table Menu'}
+                </div>
               </div>
             </div>
 
-            <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-[#C2410C] md:hidden">
-              Table #{tableNumber}
-            </span>
+            {!isStaff && (
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-[#C2410C]">
+                  Table #{tableNumber}
+                </span>
+                <button
+                  onClick={() => setLoginModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-[#FFFBF5] px-3 py-1.5 text-xs font-bold text-[#6B5E54] transition hover:border-orange-300 hover:text-[#1F1A17]"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>Staff Login</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          <nav className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#FAF5EE] p-1 md:w-auto">
-            <button
-              onClick={() => setActiveTab('customer')}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
-                activeTab === 'customer'
-                  ? 'bg-white text-[#E85D2A] shadow-sm'
-                  : 'text-[#6B5E54] hover:text-[#1F1A17]'
-              }`}
-            >
-              <UtensilsCrossed className="h-3.5 w-3.5" />
-              Table {tableNumber} Menu
-            </button>
+          {/* Staff-Only Navigation Tabs */}
+          {isStaff && (
+            <nav className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#FAF5EE] p-1 md:w-auto">
+              <button
+                onClick={() => navigateTab('customer')}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
+                  activeTab === 'customer'
+                    ? 'bg-white text-[#E85D2A] shadow-sm'
+                    : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                }`}
+              >
+                <UtensilsCrossed className="h-3.5 w-3.5" />
+                Table {tableNumber} Menu
+              </button>
 
-            <button
-              onClick={() => setActiveTab('reception')}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
-                activeTab === 'reception'
-                  ? 'bg-white text-[#E85D2A] shadow-sm'
-                  : 'text-[#6B5E54] hover:text-[#1F1A17]'
-              }`}
-            >
-              <BellRing className={`h-3.5 w-3.5 ${pendingCount > 0 ? 'animate-bounce text-[#E85D2A]' : ''}`} />
-              Reception
-              {pendingCount > 0 && (
-                <span className="rounded-full bg-[#E85D2A] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                  {pendingCount}
-                </span>
+              {staffRole === 'reception' && (
+                <button
+                  onClick={() => navigateTab('reception')}
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
+                    activeTab === 'reception'
+                      ? 'bg-white text-[#E85D2A] shadow-sm'
+                      : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                  }`}
+                >
+                  <BellRing
+                    className={`h-3.5 w-3.5 ${pendingCount > 0 ? 'animate-bounce text-[#E85D2A]' : ''}`}
+                  />
+                  Reception
+                  {pendingCount > 0 && (
+                    <span className="rounded-full bg-[#E85D2A] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
               )}
-            </button>
 
-            <button
-              onClick={() => setActiveTab('kitchen')}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
-                activeTab === 'kitchen'
-                  ? 'bg-white text-[#E85D2A] shadow-sm'
-                  : 'text-[#6B5E54] hover:text-[#1F1A17]'
-              }`}
-            >
-              <ChefHat className="h-3.5 w-3.5" />
-              Kitchen
-              {kitchenCount > 0 && (
-                <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                  {kitchenCount}
-                </span>
+              <button
+                onClick={() => navigateTab('kitchen')}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
+                  activeTab === 'kitchen'
+                    ? 'bg-white text-[#E85D2A] shadow-sm'
+                    : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                }`}
+              >
+                <ChefHat className="h-3.5 w-3.5" />
+                Kitchen
+                {kitchenCount > 0 && (
+                  <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    {kitchenCount}
+                  </span>
+                )}
+              </button>
+
+              {staffRole === 'reception' && (
+                <button
+                  onClick={() => navigateTab('tables')}
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
+                    activeTab === 'tables'
+                      ? 'bg-white text-[#E85D2A] shadow-sm'
+                      : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                  }`}
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  QR & NFC
+                </button>
               )}
-            </button>
 
-            <button
-              onClick={() => setActiveTab('tables')}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
-                activeTab === 'tables'
-                  ? 'bg-white text-[#E85D2A] shadow-sm'
-                  : 'text-[#6B5E54] hover:text-[#1F1A17]'
-              }`}
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              QR & NFC
-            </button>
-          </nav>
+              <button
+                onClick={handleLogout}
+                title="Logout Staff"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Logout
+              </button>
+            </nav>
+          )}
         </div>
       </header>
 
-      {/* Active View */}
-      {activeTab === 'customer' && (
-        <CustomerView
-          restaurantName={restaurantName}
-          tagline={tagline}
-          menu={menu}
-          toppings={toppings}
-          tables={tables}
-          tableNumber={tableNumber}
-          onSelectTable={setTableNumber}
-          tableOrders={tableOrders}
-          onPlaceOrder={handlePlaceOrder}
-          onPayBill={handlePayBill}
-          onSubmitReview={handleSubmitReview}
+      {/* Protected Staff Route Gate */}
+      {!canAccessTab ? (
+        <StaffLoginModal
+          isFullPage
+          defaultRole={activeTab === 'kitchen' ? 'kitchen' : 'reception'}
+          onSuccess={handleAuthSuccess}
         />
+      ) : (
+        <>
+          {activeTab === 'customer' && (
+            <CustomerView
+              restaurantName={restaurantName}
+              tagline={tagline}
+              menu={menu}
+              toppings={toppings}
+              tables={tables}
+              tableNumber={tableNumber}
+              onSelectTable={setTableNumber}
+              tableOrders={tableOrders}
+              onPlaceOrder={handlePlaceOrder}
+              onPayBill={handlePayBill}
+              onSubmitReview={handleSubmitReview}
+            />
+          )}
+
+          {activeTab === 'reception' && staffRole === 'reception' && (
+            <ReceptionView
+              orders={orders}
+              reviews={reviews}
+              soundEnabled={soundEnabled}
+              onToggleSound={() => setSoundEnabled((s) => !s)}
+              onUpdateStatus={handleUpdateStatus}
+            />
+          )}
+
+          {activeTab === 'kitchen' && (
+            <KitchenView orders={orders} onUpdateStatus={handleUpdateStatus} />
+          )}
+
+          {activeTab === 'tables' && staffRole === 'reception' && (
+            <TableQRManager
+              tables={tables}
+              networkIp={networkIp}
+              onAddTable={handleAddTable}
+              onDeleteTable={handleDeleteTable}
+              onPreviewTable={(num) => {
+                setTableNumber(num);
+                navigateTab('customer');
+              }}
+            />
+          )}
+        </>
       )}
 
-      {activeTab === 'reception' && (
-        <ReceptionView
-          orders={orders}
-          reviews={reviews}
-          soundEnabled={soundEnabled}
-          onToggleSound={() => setSoundEnabled((s) => !s)}
-          onUpdateStatus={handleUpdateStatus}
-        />
-      )}
-
-      {activeTab === 'kitchen' && (
-        <KitchenView orders={orders} onUpdateStatus={handleUpdateStatus} />
-      )}
-
-      {activeTab === 'tables' && (
-        <TableQRManager
-          tables={tables}
-          networkIp={networkIp}
-          onAddTable={handleAddTable}
-          onDeleteTable={handleDeleteTable}
-          onPreviewTable={(num) => {
-            setTableNumber(num);
-            setActiveTab('customer');
-          }}
+      {/* Modal Staff Login (triggered from Customer View header button) */}
+      {loginModalOpen && (
+        <StaffLoginModal
+          onSuccess={handleAuthSuccess}
+          onClose={() => setLoginModalOpen(false)}
         />
       )}
     </div>
