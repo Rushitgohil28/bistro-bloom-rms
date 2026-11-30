@@ -20,15 +20,16 @@ import {
   X
 } from 'lucide-react';
 import Dish3DViewer from './Dish3DViewer';
+import DishArt from './DishArt';
 
-const CATEGORIES = [
-  'All',
-  'Wood-Fired Pizza',
-  'Gourmet Burgers',
-  'Artisanal Pasta',
-  'Fresh Bowls',
-  'Sides & Starters',
-  'Craft Drinks & Desserts'
+const CATEGORY_META = [
+  { name: 'All', emoji: '🍽️' },
+  { name: 'Wood-Fired Pizza', emoji: '🍕' },
+  { name: 'Gourmet Burgers', emoji: '🍔' },
+  { name: 'Artisanal Pasta', emoji: '🍝' },
+  { name: 'Fresh Bowls', emoji: '🥗' },
+  { name: 'Sides & Starters', emoji: '🍟' },
+  { name: 'Craft Drinks & Desserts', emoji: '🍹' }
 ];
 
 const STATUS_STEPS = [
@@ -234,31 +235,39 @@ export default function CustomerView({
   return (
     <div className="mx-auto max-w-7xl px-4 pb-28 pt-5 sm:px-6">
       {/* Hero / Table Detection Banner */}
-      <div className="mb-6 overflow-hidden rounded-3xl border border-orange-100 bg-gradient-to-br from-white via-[#FFF7ED] to-[#FEF3C7]/60 p-5 shadow-sm sm:p-7">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+      <div className="relative mb-7 overflow-hidden rounded-[2rem] border border-orange-200/70 bg-gradient-to-br from-white via-[#FFF7ED] to-[#FEF3C7]/80 p-5 shadow-md shadow-orange-900/5 sm:p-8">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-orange-200/35 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-12 left-1/3 h-40 w-40 rounded-full bg-amber-200/35 blur-3xl" />
+
+        <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div>
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-orange-100/90 px-3 py-1 text-xs font-bold text-[#C2410C]">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-orange-200/80 bg-white/90 px-3.5 py-1 text-xs font-bold text-[#C2410C] shadow-sm">
               <QrCode className="h-3.5 w-3.5" />
               <span>QR & NFC Smart Table Ordering</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              <span className="text-emerald-700">Live</span>
+              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
+              <span className="text-emerald-700">Live Kitchen</span>
             </div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-[#1F1A17] sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#1F1A17] sm:text-5xl">
               {restaurantName}
             </h1>
-            <p className="mt-1 text-sm text-[#6B5E54] sm:text-base">
-              {tagline} — Customize toppings & inspect every dish in interactive 3D before ordering.
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#6B5E54] sm:text-base">
+              {tagline} — Customize toppings & inspect every dish in interactive 360° 3D before ordering.
             </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-bold text-[#7C2D12]">
+              <span className="rounded-full bg-white/80 px-3 py-1 shadow-sm">✨ Live 3D Toppings</span>
+              <span className="rounded-full bg-white/80 px-3 py-1 shadow-sm">🔥 Real-time Baking Status</span>
+              <span className="rounded-full bg-white/80 px-3 py-1 shadow-sm">💳 Pay After Meal</span>
+            </div>
           </div>
 
           {/* Table Selector / Auto-detected Badge */}
-          <div className="flex w-full items-center gap-3 rounded-2xl border border-orange-200/80 bg-white/90 p-3.5 shadow-sm backdrop-blur lg:w-auto">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E85D2A] text-white shadow-sm">
+          <div className="flex w-full items-center gap-3.5 rounded-2xl border border-orange-200 bg-white/95 p-4 shadow-md shadow-orange-900/5 backdrop-blur lg:w-auto lg:min-w-[240px]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#E85D2A] to-[#C2410C] text-white shadow-sm">
               <Utensils className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-[#8C7B6E]">
-                Detected Table
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#8C7B6E]">
+                Your Table
               </div>
               <select
                 value={tableNumber}
@@ -295,11 +304,10 @@ export default function CustomerView({
             {unpaidTotal > 0 ? (
               <button
                 onClick={() => setPayModalOpen(true)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm transition ${
-                  hasDeliveredUnpaid
-                    ? 'bg-emerald-600 hover:bg-emerald-700'
-                    : 'bg-[#E85D2A] hover:bg-[#D44D1C]'
-                }`}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold text-white shadow-sm transition ${hasDeliveredUnpaid
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-[#E85D2A] hover:bg-[#D44D1C]'
+                  }`}
               >
                 <CreditCard className="h-4 w-4" />
                 Pay Bill Online (₹{unpaidTotal})
@@ -336,11 +344,10 @@ export default function CustomerView({
                       </span>
                     </div>
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
-                        order.paymentStatus === 'paid'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${order.paymentStatus === 'paid'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-800'
+                        }`}
                     >
                       {order.paymentStatus === 'paid' ? 'Paid ✓' : 'Unpaid'}
                     </span>
@@ -354,24 +361,22 @@ export default function CustomerView({
                       return (
                         <div key={step.key} className="flex flex-col">
                           <div
-                            className={`h-2 w-full rounded-full transition-all ${
-                              done
-                                ? order.status === 'delivered'
-                                  ? 'bg-emerald-500'
-                                  : 'bg-[#E85D2A]'
-                                : 'bg-orange-100'
-                            }`}
+                            className={`h-2 w-full rounded-full transition-all ${done
+                              ? order.status === 'delivered'
+                                ? 'bg-emerald-500'
+                                : 'bg-[#E85D2A]'
+                              : 'bg-orange-100'
+                              }`}
                           />
                           <span
-                            className={`mt-1.5 text-[11px] font-bold leading-tight ${
-                              isCurrent
-                                ? order.status === 'delivered'
-                                  ? 'text-emerald-700'
-                                  : 'text-[#E85D2A]'
-                                : done
-                                  ? 'text-[#1F1A17]'
-                                  : 'text-[#A89A8E]'
-                            }`}
+                            className={`mt-1.5 text-[11px] font-bold leading-tight ${isCurrent
+                              ? order.status === 'delivered'
+                                ? 'text-emerald-700'
+                                : 'text-[#E85D2A]'
+                              : done
+                                ? 'text-[#1F1A17]'
+                                : 'text-[#A89A8E]'
+                              }`}
                           >
                             {step.label}
                           </span>
@@ -438,11 +443,10 @@ export default function CustomerView({
 
           <button
             onClick={() => setVegOnly((v) => !v)}
-            className={`inline-flex items-center gap-2 self-start rounded-2xl border px-4 py-2.5 text-xs font-bold transition ${
-              vegOnly
-                ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
-                : 'border-orange-200/80 bg-white text-[#6B5E54] hover:border-orange-300'
-            }`}
+            className={`inline-flex items-center gap-2 self-start rounded-2xl border px-4 py-2.5 text-xs font-bold transition ${vegOnly
+              ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+              : 'border-orange-200/80 bg-white text-[#6B5E54] hover:border-orange-300'
+              }`}
           >
             <span
               className={`h-2.5 w-2.5 rounded-full ${vegOnly ? 'bg-emerald-500' : 'bg-emerald-400/60'}`}
@@ -452,17 +456,18 @@ export default function CustomerView({
         </div>
 
         <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-          {CATEGORIES.map((cat) => (
+          {CATEGORY_META.map((cat) => (
             <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition ${
-                selectedCategory === cat
-                  ? 'bg-[#E85D2A] text-white shadow-sm'
-                  : 'border border-orange-100 bg-white text-[#6B5E54] hover:bg-orange-50'
+              key={cat.name}
+              onClick={() => setSelectedCategory(cat.name)}
+              className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-bold transition ${
+                selectedCategory === cat.name
+                  ? 'bg-[#E85D2A] text-white shadow-md shadow-orange-500/20'
+                  : 'border border-orange-100 bg-white text-[#6B5E54] hover:border-orange-200 hover:bg-orange-50/70'
               }`}
             >
-              {cat}
+              <span>{cat.emoji}</span>
+              <span>{cat.name}</span>
             </button>
           ))}
         </div>
@@ -474,65 +479,69 @@ export default function CustomerView({
           <div
             key={item.id}
             onClick={() => openCustomizeModal(item)}
-            className="group cursor-pointer overflow-hidden rounded-3xl border border-orange-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md"
+            className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl border border-orange-100/90 bg-white p-3.5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl hover:shadow-orange-900/5 active:scale-[0.99]"
           >
-            <div className="mb-3 flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`flex h-4 w-4 items-center justify-center rounded border ${
-                    item.isVeg ? 'border-emerald-600' : 'border-red-600'
-                  }`}
-                >
+            {/* Illustrated Dish Header */}
+            <div className="relative">
+              <DishArt modelType={item.modelType} modelColor={item.modelColor} />
+              <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/95 shadow-sm backdrop-blur">
                   <span
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-2.5 w-2.5 rounded-full ${
                       item.isVeg ? 'bg-emerald-600' : 'bg-red-600'
                     }`}
                   />
                 </span>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C7B6E]">
-                  {item.category}
-                </span>
+                {item.popular && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-700 shadow-sm backdrop-blur">
+                    <Sparkles className="h-3 w-3 text-amber-500" /> Bestseller
+                  </span>
+                )}
               </div>
-              {item.popular && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                  <Sparkles className="h-3 w-3" /> Popular
-                </span>
-              )}
+
+              <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#1F1A17]/85 px-2.5 py-1 text-[10px] font-bold text-white shadow-sm backdrop-blur">
+                <Box className="h-3 w-3 text-[#FDBA74]" />
+                3D View
+              </span>
             </div>
 
-            <h3 className="text-lg font-extrabold text-[#1F1A17] group-hover:text-[#E85D2A]">
-              {item.name}
-            </h3>
-            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#6B5E54]">
-              {item.description}
-            </p>
-
-            <div className="mt-4 flex items-center gap-3 text-xs font-medium text-[#8C7B6E]">
-              <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                <strong className="text-[#1F1A17]">{item.rating}</strong>
-              </span>
-              <span>•</span>
-              <span className="inline-flex items-center gap-1">
-                <Clock className="h-3.5 w-3.5" />
-                {item.prepTime}
-              </span>
-              <span>•</span>
-              <span>{item.calories}</span>
-            </div>
-
-            <div className="mt-5 flex items-center justify-between border-t border-orange-50 pt-4">
-              <div>
-                <span className="text-xs text-[#8C7B6E]">Starts at</span>
-                <div className="text-xl font-extrabold text-[#1F1A17]">₹{item.price}</div>
+            <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3.5">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#8C7B6E]">
+                {item.category}
               </div>
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 rounded-2xl bg-orange-50 px-4 py-2.5 text-xs font-extrabold text-[#E85D2A] transition group-hover:bg-[#E85D2A] group-hover:text-white"
-              >
-                <Box className="h-4 w-4" />
-                View 3D & Add
-              </button>
+              <h3 className="mt-0.5 text-lg font-extrabold text-[#1F1A17] transition group-hover:text-[#E85D2A]">
+                {item.name}
+              </h3>
+              <p className="mt-1.5 line-clamp-2 flex-1 text-xs leading-relaxed text-[#6B5E54]">
+                {item.description}
+              </p>
+
+              <div className="mt-3.5 flex items-center gap-2.5 text-xs font-medium text-[#8C7B6E]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">
+                  <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                  <strong>{item.rating}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5" />
+                  {item.prepTime}
+                </span>
+                <span>•</span>
+                <span>{item.calories}</span>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between border-t border-orange-50 pt-3.5">
+                <div>
+                  <span className="text-[11px] font-medium text-[#8C7B6E]">Starts at</span>
+                  <div className="text-xl font-extrabold text-[#1F1A17]">₹{item.price}</div>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1.5 rounded-2xl bg-orange-50 px-4 py-2.5 text-xs font-extrabold text-[#E85D2A] transition group-hover:bg-[#E85D2A] group-hover:text-white group-hover:shadow-md group-hover:shadow-orange-500/20"
+                >
+                  <Plus className="h-4 w-4" />
+                  Customize
+                </button>
+              </div>
             </div>
           </div>
         ))}
@@ -602,11 +611,10 @@ export default function CustomerView({
                       <button
                         key={s.name}
                         onClick={() => setSelectedSize(s.name)}
-                        className={`rounded-2xl border p-2.5 text-left text-xs font-bold transition sm:p-3 ${
-                          selectedSize === s.name
-                            ? 'border-[#E85D2A] bg-orange-50 text-[#C2410C]'
-                            : 'border-orange-100 bg-white text-[#1F1A17] hover:border-orange-200'
-                        }`}
+                        className={`rounded-2xl border p-2.5 text-left text-xs font-bold transition sm:p-3 ${selectedSize === s.name
+                          ? 'border-[#E85D2A] bg-orange-50 text-[#C2410C]'
+                          : 'border-orange-100 bg-white text-[#1F1A17] hover:border-orange-200'
+                          }`}
                       >
                         <div className="truncate">{s.name}</div>
                         <div className="mt-0.5 text-[11px] font-semibold text-[#8C7B6E]">
@@ -639,11 +647,10 @@ export default function CustomerView({
                             key={t.id}
                             type="button"
                             onClick={() => toggleTopping(t.id)}
-                            className={`flex min-w-0 items-center justify-between rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${
-                              checked
-                                ? 'border-[#E85D2A] bg-orange-50 text-[#C2410C]'
-                                : 'border-orange-100 bg-white text-[#1F1A17] hover:border-orange-200'
-                            }`}
+                            className={`flex min-w-0 items-center justify-between rounded-2xl border px-3 py-2.5 text-left text-xs font-bold transition ${checked
+                              ? 'border-[#E85D2A] bg-orange-50 text-[#C2410C]'
+                              : 'border-orange-100 bg-white text-[#1F1A17] hover:border-orange-200'
+                              }`}
                           >
                             <span className="flex min-w-0 items-center gap-2">
                               <span
@@ -824,11 +831,10 @@ export default function CustomerView({
                     <button
                       key={amt}
                       onClick={() => setTipAmount(amt)}
-                      className={`rounded-xl border py-1.5 text-xs font-bold ${
-                        tipAmount === amt
-                          ? 'border-[#E85D2A] bg-orange-50 text-[#E85D2A]'
-                          : 'border-orange-100 bg-[#FFFBF5] text-[#6B5E54]'
-                      }`}
+                      className={`rounded-xl border py-1.5 text-xs font-bold ${tipAmount === amt
+                        ? 'border-[#E85D2A] bg-orange-50 text-[#E85D2A]'
+                        : 'border-orange-100 bg-[#FFFBF5] text-[#6B5E54]'
+                        }`}
                     >
                       {amt === 0 ? 'No Tip' : `₹${amt}`}
                     </button>
@@ -855,11 +861,10 @@ export default function CustomerView({
                   <button
                     key={m.id}
                     onClick={() => setPaymentMethod(m.id)}
-                    className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${
-                      paymentMethod === m.id
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
-                        : 'border-orange-100 bg-white text-[#1F1A17]'
-                    }`}
+                    className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-bold transition ${paymentMethod === m.id
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                      : 'border-orange-100 bg-white text-[#1F1A17]'
+                      }`}
                   >
                     <Icon className="h-4 w-4" />
                     <span>{m.label}</span>
@@ -931,9 +936,8 @@ export default function CustomerView({
                         className="transition hover:scale-110"
                       >
                         <Star
-                          className={`h-8 w-8 ${
-                            n <= stars ? 'fill-amber-400 text-amber-400' : 'text-orange-200'
-                          }`}
+                          className={`h-8 w-8 ${n <= stars ? 'fill-amber-400 text-amber-400' : 'text-orange-200'
+                            }`}
                         />
                       </button>
                     ))}
@@ -953,11 +957,10 @@ export default function CustomerView({
                             prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
                           )
                         }
-                        className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                          active
-                            ? 'bg-[#E85D2A] text-white'
-                            : 'border border-orange-100 bg-white text-[#6B5E54]'
-                        }`}
+                        className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${active
+                          ? 'bg-[#E85D2A] text-white'
+                          : 'border border-orange-100 bg-white text-[#6B5E54]'
+                          }`}
                       >
                         {tag}
                       </button>
