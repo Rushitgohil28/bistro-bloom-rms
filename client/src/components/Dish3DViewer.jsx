@@ -102,7 +102,7 @@ function createToppingMesh(topping, dishType, index) {
 function buildDishGroup(item, selectedToppings) {
   const dish = new THREE.Group();
   const type = item?.modelType || 'pizza';
-  const accentColor = new THREE.Color(item?.modelColor || '#E85D2A');
+  const accentColor = new THREE.Color(item?.modelColor || '#059669');
 
   if (type === 'pizza') {
     // Wooden serving board
@@ -280,7 +280,7 @@ function buildDishGroup(item, selectedToppings) {
 
     const cup = new THREE.Mesh(
       new THREE.CylinderGeometry(0.85, 0.65, 0.9, 28),
-      new THREE.MeshStandardMaterial({ color: '#1F1A17', roughness: 0.5 })
+      new THREE.MeshStandardMaterial({ color: '#14221B', roughness: 0.5 })
     );
     cup.position.y = 0.45;
     cup.castShadow = true;
@@ -332,7 +332,7 @@ function buildDishGroup(item, selectedToppings) {
     // Straw
     const straw = new THREE.Mesh(
       new THREE.CylinderGeometry(0.04, 0.04, 2.2, 12),
-      new THREE.MeshStandardMaterial({ color: '#1F1A17', roughness: 0.3 })
+      new THREE.MeshStandardMaterial({ color: '#14221B', roughness: 0.3 })
     );
     straw.position.set(0.25, 1.2, 0.1);
     straw.rotation.z = -0.22;
@@ -388,7 +388,7 @@ export default function Dish3DViewer({ item, selectedToppings = [], height = 280
     const h = container.clientHeight || height;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#FFF7ED');
+    scene.background = new THREE.Color('#ECFDF5');
 
     const camera = new THREE.PerspectiveCamera(42, width / h, 0.1, 100);
     camera.position.set(0, 2.7, 3.8);
@@ -405,14 +405,14 @@ export default function Dish3DViewer({ item, selectedToppings = [], height = 280
     const ambient = new THREE.AmbientLight('#FFFBEB', 0.85);
     scene.add(ambient);
 
-    const keyLight = new THREE.DirectionalLight('#FFF7ED', 1.4);
+    const keyLight = new THREE.DirectionalLight('#ECFDF5', 1.4);
     keyLight.position.set(4, 7, 4);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight('#FDBA74', 0.55);
+    const fillLight = new THREE.DirectionalLight('#FCD34D', 0.55);
     fillLight.position.set(-4, 3, -3);
     scene.add(fillLight);
 
@@ -468,7 +468,7 @@ export default function Dish3DViewer({ item, selectedToppings = [], height = 280
   }, [item, selectedToppings, height]);
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-orange-100 bg-orange-50/70">
+    <div className="relative w-full overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50/70">
       <div
         ref={containerRef}
         className="h-[210px] w-full touch-none cursor-grab active:cursor-grabbing sm:h-[270px]"

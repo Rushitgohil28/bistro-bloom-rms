@@ -284,33 +284,33 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FFFBF5]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F7FBF8]">
         <div className="text-center">
-          <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-orange-200 border-t-[#E85D2A]" />
-          <p className="text-sm font-bold text-[#6B5E54]">Loading {restaurantName}...</p>
+          <div className="mx-auto mb-3 h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-[#059669]" />
+          <p className="text-sm font-bold text-[#4B6356]">Loading {restaurantName}...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FFFBF5] text-[#1F1A17]">
+    <div className="min-h-screen bg-[#F7FBF8] text-[#14221B]">
       {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-orange-100 bg-white/95 backdrop-blur-md print:hidden">
+      <header className="sticky top-0 z-40 border-b border-emerald-100 bg-white/95 backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-7xl flex-col gap-2.5 px-3 py-2.5 sm:px-6 md:flex-row md:items-center md:justify-between md:py-3">
           <div className="flex items-center justify-between gap-3">
             <div
               onClick={() => navigateTab('customer')}
               className="flex cursor-pointer items-center gap-2.5"
             >
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E85D2A] text-white shadow-sm">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#059669] text-white shadow-sm">
                 <UtensilsCrossed className="h-5 w-5" />
               </div>
               <div>
-                <div className="font-display text-lg font-bold leading-none text-[#1F1A17]">
+                <div className="font-display text-lg font-bold leading-none text-[#14221B]">
                   {restaurantName}
                 </div>
-                <div className="text-[11px] font-semibold text-[#8C7B6E]">
+                <div className="text-[11px] font-semibold text-[#647D6F]">
                   {isStaff ? `${staffRole.toUpperCase()} PORTAL` : 'Smart Table Menu'}
                 </div>
               </div>
@@ -318,12 +318,12 @@ export default function App() {
 
             {!isStaff && (
               <div className="flex items-center gap-2">
-                <span className="rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-[#C2410C]">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-[#065F46]">
                   Table #{tableNumber}
                 </span>
                 <button
                   onClick={() => setLoginModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-[#FFFBF5] px-3 py-1.5 text-xs font-bold text-[#6B5E54] transition hover:border-orange-300 hover:text-[#1F1A17]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-[#F7FBF8] px-3 py-1.5 text-xs font-bold text-[#4B6356] transition hover:border-emerald-300 hover:text-[#14221B]"
                 >
                   <Lock className="h-3.5 w-3.5" />
                   <span>Staff Login</span>
@@ -334,13 +334,13 @@ export default function App() {
 
           {/* Staff-Only Navigation Tabs */}
           {isStaff && (
-            <nav className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#FAF5EE] p-1 md:w-auto">
+            <nav className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto rounded-2xl bg-[#EFF7F1] p-1 md:w-auto">
               <button
                 onClick={() => navigateTab('customer')}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
                   activeTab === 'customer'
-                    ? 'bg-white text-[#E85D2A] shadow-sm'
-                    : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                    ? 'bg-white text-[#059669] shadow-sm'
+                    : 'text-[#4B6356] hover:text-[#14221B]'
                 }`}
               >
                 <UtensilsCrossed className="h-3.5 w-3.5" />
@@ -352,16 +352,16 @@ export default function App() {
                   onClick={() => navigateTab('reception')}
                   className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
                     activeTab === 'reception'
-                      ? 'bg-white text-[#E85D2A] shadow-sm'
-                      : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                      ? 'bg-white text-[#059669] shadow-sm'
+                      : 'text-[#4B6356] hover:text-[#14221B]'
                   }`}
                 >
                   <BellRing
-                    className={`h-3.5 w-3.5 ${pendingCount > 0 ? 'animate-bounce text-[#E85D2A]' : ''}`}
+                    className={`h-3.5 w-3.5 ${pendingCount > 0 ? 'animate-bounce text-[#059669]' : ''}`}
                   />
                   Reception
                   {pendingCount > 0 && (
-                    <span className="rounded-full bg-[#E85D2A] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                    <span className="rounded-full bg-[#059669] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                       {pendingCount}
                     </span>
                   )}
@@ -372,8 +372,8 @@ export default function App() {
                 onClick={() => navigateTab('kitchen')}
                 className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
                   activeTab === 'kitchen'
-                    ? 'bg-white text-[#E85D2A] shadow-sm'
-                    : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                    ? 'bg-white text-[#059669] shadow-sm'
+                    : 'text-[#4B6356] hover:text-[#14221B]'
                 }`}
               >
                 <ChefHat className="h-3.5 w-3.5" />
@@ -390,8 +390,8 @@ export default function App() {
                   onClick={() => navigateTab('tables')}
                   className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-xs font-bold transition sm:px-3.5 ${
                     activeTab === 'tables'
-                      ? 'bg-white text-[#E85D2A] shadow-sm'
-                      : 'text-[#6B5E54] hover:text-[#1F1A17]'
+                      ? 'bg-white text-[#059669] shadow-sm'
+                      : 'text-[#4B6356] hover:text-[#14221B]'
                   }`}
                 >
                   <QrCode className="h-3.5 w-3.5" />
